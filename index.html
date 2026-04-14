@@ -59,13 +59,24 @@
 </head>
 <body class="min-h-screen pb-12">
 
+    <!-- Global Branding Header -->
+    <nav class="no-print bg-slate-900 text-white px-6 py-3 flex justify-between items-center shadow-md">
+        <div class="flex items-center gap-2">
+            <div class="bg-blue-600 px-1.5 py-0.5 rounded text-[10px] font-black tracking-tighter">WCF</div>
+            <span class="text-xs font-bold tracking-widest uppercase">White Collar Fintech Private Limited</span>
+        </div>
+        <div class="hidden md:block text-[10px] uppercase tracking-wider opacity-60 font-semibold">
+            Credit Monitoring Arrangement • Analytics Suite
+        </div>
+    </nav>
+
     <!-- 1. Intro Screen -->
     <div id="intro-screen" class="max-w-5xl mx-auto my-8 bg-white shadow-2xl rounded-xl overflow-hidden no-print">
-        <header class="header-gradient text-white p-6 flex items-center gap-4">
-            <div class="bg-white/20 p-2 rounded-lg font-bold text-xl">CMA</div>
+        <header class="header-gradient text-white p-8 flex items-center gap-6">
+            <div class="bg-white/20 p-3 rounded-xl font-black text-2xl shadow-inner">WC</div>
             <div>
                 <h1 class="text-2xl font-bold">CMA Data Tool — How to Use</h1>
-                <p class="text-blue-100 text-sm">Credit Monitoring Arrangement • Prepared by JS & Co</p>
+                <p class="text-blue-100 text-sm opacity-90">Advanced Credit Monitoring Arrangement • White Collar Fintech Private Limited</p>
             </div>
         </header>
         <div class="p-8">
@@ -438,6 +449,12 @@
             });
         }
 
+        function resetAll() {
+            if (confirm("Are you sure you want to reset all data?")) {
+                location.reload();
+            }
+        }
+
         function validateAndLaunch() {
             const name = document.getElementById('inp_entity_name').value.trim();
             const bank = document.getElementById('inp_bank').value.trim();
@@ -457,11 +474,55 @@
 
         function downloadExcel() {
             const wb = XLSX.utils.book_new();
+            
+            // Generate Face Sheet
             let finalIndustry = document.getElementById('inp_industry').value;
             if (finalIndustry === 'Other') finalIndustry = document.getElementById('inp_industry_custom').value || 'Other';
-            const faceData = [["CMA DATA - CREDIT MONITORING ARRANGEMENT"], [], ["ENTITY DETAILS"], ["Entity Name", document.getElementById('inp_entity_name').value], ["PAN", document.getElementById('inp_pan').value], ["GST", document.getElementById('inp_gst').value], ["CIN", document.getElementById('inp_cin').value], [], ["BANKING"], ["Applicant Bank", document.getElementById('inp_bank').value], ["Industry", finalIndustry]];
+            const faceData = [
+                ["CMA DATA - CREDIT MONITORING ARRANGEMENT"],
+                ["Prepared By", "White Collar Fintech Private Limited"],
+                [],
+                ["ENTITY DETAILS"],
+                ["Entity Name", document.getElementById('inp_entity_name').value],
+                ["PAN", document.getElementById('inp_pan').value],
+                ["GST", document.getElementById('inp_gst').value],
+                ["CIN", document.getElementById('inp_cin').value],
+                [],
+                ["BANKING"],
+                ["Applicant Bank", document.getElementById('inp_bank').value],
+                ["Industry", finalIndustry]
+            ];
             XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(faceData), "Face Sheet");
-            XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(document.getElementById('audited-table')), "Audited Data");
+
+            // Scrape Audited Data Table manually to capture input values
+            const auditedTable = document.getElementById('audited-table');
+            const dataRows = [];
+            const tableRows = auditedTable.querySelectorAll('tr');
+
+            tableRows.forEach(tr => {
+                const rowArray = [];
+                const cells = tr.querySelectorAll('th, td');
+                cells.forEach(cell => {
+                    // Check for standard numeric inputs
+                    const numInput = cell.querySelector('input[type="number"]');
+                    const textInput = cell.querySelector('input[type="text"]');
+                    
+                    if (numInput) {
+                        rowArray.push(parseFloat(numInput.value) || 0);
+                    } else if (textInput) {
+                        rowArray.push(textInput.value);
+                    } else {
+                        // For section headers and standard row labels
+                        let text = cell.innerText.replace('+', '').replace('Add Row', '').trim();
+                        rowArray.push(text);
+                    }
+                });
+                dataRows.push(rowArray);
+            });
+
+            const wsAudited = XLSX.utils.aoa_to_sheet(dataRows);
+            XLSX.utils.book_append_sheet(wb, wsAudited, "Audited Data");
+            
             XLSX.writeFile(wb, `CMA_Report_${document.getElementById('inp_entity_name').value.replace(/\s+/g,'_')}.xlsx`);
         }
 
